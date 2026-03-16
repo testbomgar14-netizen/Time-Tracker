@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Paditar TimeTrack">
+<title>Paditar Supermarket — Staff Attendance</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --orange:#C62828;
+  --orange-light:#FFEBEE;
+  --orange-mid:#FFCDD2;
+  --orange-dark:#B71C1C;
+  --orange-deep:#7F0000;
+  --green:#2E7D32;
+  --green-light:#E8F5E9;
+  --green-mid:#A5D6A7;
+  --green-dark:#1B5E20;
+  --bg:#FAFAFA;
+  --bg2:#FFFFFF;
+  --bg3:#F5F5F5;
+  --border:#E0E0E0;
+  --border2:#BDBDBD;
+  --text:#1A1A1A;
+  --text2:#555555;
+  --text3:#888888;
+  --shadow:0 2px 8px rgba(0,0,0,0.08);
+  --shadow-lg:0 4px 20px rgba(46,125,50,0.2);
+  --radius:14px;
+  --radius-sm:9px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-tap-highlight-color:transparent}
+.screen{display:none}
+.screen.active{display:flex;flex-direction:column;min-height:100vh}
+button{cursor:pointer;font-family:inherit}
+input,select{font-family:inherit}
+
+/* ── HEADER ── */
+.header{
+  background:linear-gradient(135deg,#2E7D32 0%,#1B5E20 100%);
+  padding:0 20px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+  box-shadow:0 2px 12px rgba(27,94,32,0.4);
+  min-height:68px;
+}
+.logo-wrap{display:flex;align-items:center;gap:12px}
+.logo-icon{
+  width:48px;height:48px;background:#2E7D32;border-radius:8px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  flex-shrink:0;overflow:hidden;border:2px solid rgba(255,255,255,0.3);
+}
+.logo-p-top{display:none}
+.logo-p-mid{font-size:26px;font-weight:900;color:#C62828;line-height:1;font-family:Arial Black,sans-serif;text-shadow:1px 1px 0 rgba(0,0,0,.2)}
+.logo-p-bot{display:none}
+.logo-text{}
+.logo-name{font-size:17px;font-weight:900;color:#C62828;letter-spacing:.5px;line-height:1.1;text-shadow:1px 1px 2px rgba(0,0,0,.3)}
+.logo-sub{font-size:10px;color:rgba(255,255,255,.75);letter-spacing:.8px;text-transform:uppercase;margin-top:1px}
+#live-clock{text-align:center}
+#clock-time{font-size:20px;font-weight:700;color:#fff;font-family:'Courier New',monospace;letter-spacing:1px}
+#clock-date{font-size:10px;color:rgba(255,255,255,.8);margin-top:2px}
+.btn-admin{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;backdrop-filter:blur(4px)}
+.btn-admin:active{background:rgba(255,255,255,.28)}
+
+/* ── KIOSK HOME ── */
+.kiosk-body{flex:1;padding:20px;overflow-y:auto;background:var(--bg)}
+.page-intro{text-align:center;margin-bottom:18px;padding:16px 20px;background:var(--green-light);border-radius:var(--radius);border-left:4px solid var(--green)}
+.page-intro h2{font-size:19px;font-weight:700;color:var(--green-dark);margin-bottom:4px}
+.page-intro p{font-size:13px;color:var(--text2)}
+.search-bar{width:100%;background:#fff;border:1.5px solid var(--border);color:var(--text);padding:12px 16px;border-radius:var(--radius);font-size:15px;outline:none;margin-bottom:16px;box-shadow:var(--shadow)}
+.search-bar:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(232,97,26,.1)}
+.emp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.emp-btn{
+  background:#fff;border:1.5px solid var(--border);border-radius:var(--radius);
+  padding:14px 12px;cursor:pointer;text-align:left;
+  transition:all .15s;position:relative;box-shadow:var(--shadow);
+}
+.emp-btn:active{transform:scale(.97)}
+.emp-btn.in{background:var(--green-light);border-color:var(--green)}
+.emp-dot{position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--border2)}
+.emp-btn.in .emp-dot{background:var(--green)}
+.emp-name{font-size:14px;color:var(--text);font-weight:700;display:block;padding-right:16px;margin-bottom:4px}
+.emp-status{font-size:11px;color:var(--text3)}
+.emp-btn.in .emp-status{color:var(--green-dark)}
+
+/* ── CAMERA ── */
+.cam-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;gap:16px;text-align:center;background:var(--bg)}
+.cam-greeting{font-size:13px;color:var(--text2)}
+.cam-name-big{font-size:24px;font-weight:800;color:var(--orange);margin:2px 0}
+.cam-hint{font-size:13px;color:var(--text3)}
+#video-el{width:100%;max-width:380px;border-radius:var(--radius);border:3px solid var(--orange);background:#000;aspect-ratio:4/3;object-fit:cover;box-shadow:var(--shadow-lg)}
+.cam-error-box{background:var(--orange-light);border:1px solid var(--orange-mid);border-radius:var(--radius);padding:16px 20px;max-width:340px;font-size:13px;color:var(--orange-dark)}
+.cam-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn-checkin{background:var(--green);border:none;color:#fff;padding:16px 34px;border-radius:var(--radius);font-size:17px;font-weight:800;box-shadow:0 4px 12px rgba(42,125,46,.25)}
+.btn-checkout{background:var(--orange);border:none;color:#fff;padding:16px 34px;border-radius:var(--radius);font-size:17px;font-weight:800;box-shadow:0 4px 12px rgba(232,97,26,.25)}
+.btn-back{background:transparent;border:1.5px solid var(--border2);color:var(--text3);padding:10px 20px;border-radius:var(--radius-sm);font-size:13px;font-weight:600}
+
+/* ── CONFIRM ── */
+.confirm-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;gap:14px;text-align:center;background:var(--bg)}
+#confirm-photo{width:140px;height:140px;border-radius:50%;object-fit:cover;border:4px solid var(--orange);box-shadow:var(--shadow-lg)}
+#confirm-avatar{width:140px;height:140px;border-radius:50%;background:var(--orange-light);border:4px solid var(--orange);display:none;align-items:center;justify-content:center;font-size:56px;color:var(--orange)}
+.confirm-emp-name{font-size:26px;font-weight:800;color:var(--text)}
+.confirm-badge{padding:6px 20px;border-radius:20px;font-size:14px;font-weight:700;display:inline-block}
+.confirm-badge.in{background:var(--green-light);color:var(--green-dark);border:1px solid var(--green-mid)}
+.confirm-badge.out{background:var(--orange-light);color:var(--orange-dark);border:1px solid var(--orange-mid)}
+.confirm-time-text{font-size:13px;color:var(--text3)}
+.btn-confirm-main{background:var(--orange);border:none;color:#fff;padding:14px 44px;border-radius:var(--radius);font-size:17px;font-weight:800;box-shadow:var(--shadow-lg)}
+.confirm-secondary-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+/* ── SUCCESS ── */
+.success-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:16px;text-align:center;background:var(--bg)}
+.success-circle{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px}
+.success-circle.in{background:var(--green-light);color:var(--green);border:3px solid var(--green-mid)}
+.success-circle.out{background:var(--orange-light);color:var(--orange);border:3px solid var(--orange-mid)}
+.success-name{font-size:22px;font-weight:800;color:var(--text)}
+.success-action{font-size:15px;color:var(--text2)}
+.success-timestamp{font-size:12px;color:var(--text3)}
+.progress-bar{width:220px;height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;background:var(--orange);border-radius:3px;width:100%;transition:width 3.4s linear}
+.returning-text{font-size:12px;color:var(--text3)}
+
+/* ── PIN SCREEN ── */
+.pin-screen{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg)}
+.pin-card{background:#fff;border:1px solid var(--border);border-radius:20px;padding:36px 28px;width:100%;max-width:320px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.08)}
+.pin-stripe{height:6px;background:linear-gradient(90deg,var(--green),#C62828);border-radius:3px;margin-bottom:24px}
+.pin-icon{font-size:40px;margin-bottom:8px}
+.pin-title{font-size:20px;font-weight:800;color:var(--text);margin-bottom:4px}
+.pin-sub{font-size:13px;color:var(--text3);margin-bottom:20px}
+.pin-input{width:100%;background:var(--bg3);border:1.5px solid var(--border);color:var(--text);padding:13px 16px;border-radius:var(--radius-sm);font-size:20px;text-align:center;outline:none;margin-bottom:14px;letter-spacing:6px}
+.pin-input:focus{border-color:var(--orange);background:#fff}
+.btn-unlock{width:100%;background:var(--orange);border:none;color:#fff;padding:14px;border-radius:var(--radius-sm);font-size:16px;font-weight:800;margin-bottom:10px;box-shadow:0 4px 12px rgba(232,97,26,.25)}
+.btn-back-kiosk{width:100%;background:transparent;border:1.5px solid var(--border);color:var(--text2);padding:12px;border-radius:var(--radius-sm);font-size:14px;font-weight:600}
+.pin-err{color:#c62828;font-size:13px;margin-top:8px;display:none;font-weight:600}
+
+/* ── ADMIN DASHBOARD ── */
+.admin-header{
+  background:linear-gradient(135deg,#2E7D32 0%,#1B5E20 100%);
+  padding:14px 20px;display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;flex-wrap:wrap;gap:10px;box-shadow:0 2px 12px rgba(27,94,32,.3)
+}
+.admin-title{font-size:17px;font-weight:800;color:#fff}
+.admin-hdr-btns{display:flex;gap:8px}
+.btn-print{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:700}
+.btn-kiosk-back{background:transparent;border:1px solid rgba(255,255,255,.4);color:rgba(255,255,255,.85);padding:8px 14px;border-radius:var(--radius-sm);font-size:13px}
+.admin-tabs{display:flex;background:#fff;border-bottom:2px solid var(--border);flex-shrink:0;overflow-x:auto}
+.tab-btn{background:transparent;border:none;color:var(--text3);padding:14px 20px;font-size:14px;font-weight:600;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:color .15s}
+.tab-btn.active{color:var(--green);border-bottom-color:var(--green)}
+.admin-body{flex:1;padding:20px;overflow-y:auto;background:var(--bg)}
+.filter-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.f-input{background:#fff;border:1.5px solid var(--border);color:var(--text);padding:9px 12px;border-radius:var(--radius-sm);font-size:13px;outline:none;box-shadow:var(--shadow)}
+.f-input:focus{border-color:var(--orange)}
+.btn-clear{background:transparent;border:1.5px solid var(--border);color:var(--text3);padding:8px 12px;border-radius:var(--radius-sm);font-size:13px;font-weight:600}
+.tbl-wrap{overflow-x:auto;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead{background:linear-gradient(135deg,var(--green-light),#fff)}
+th{padding:11px 14px;text-align:left;color:var(--green-dark);border-bottom:2px solid var(--green-mid);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+td{padding:11px 14px;color:var(--text);border-bottom:1px solid var(--bg3)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#FFFAF7}
+.badge-in{padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;background:var(--green-light);color:var(--green-dark);border:1px solid var(--green-mid)}
+.badge-out{padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;background:var(--orange-light);color:var(--orange-dark);border:1px solid var(--orange-mid)}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat-card{background:#fff;border-radius:var(--radius-sm);padding:16px 12px;text-align:center;box-shadow:var(--shadow);border:1px solid var(--border);border-top:3px solid var(--green)}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;font-weight:600}
+.stat-val{font-size:22px;font-weight:800;color:var(--green)}
+.total-row td{background:var(--green-light);color:var(--green-dark);font-weight:800;border-top:2px solid var(--green-mid)}
+.rate-row{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;background:#fff;padding:12px 16px;border-radius:var(--radius-sm);border:1px solid var(--border);box-shadow:var(--shadow)}
+.rate-label{font-size:13px;color:var(--text2);font-weight:600}
+.rate-input{background:var(--bg3);border:1.5px solid var(--border);color:var(--text);padding:7px 12px;border-radius:var(--radius-sm);font-size:15px;width:90px;outline:none;text-align:right;font-weight:700}
+.rate-input:focus{border-color:var(--orange);background:#fff}
+.emp-admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.emp-admin-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow)}
+.emp-admin-name{font-size:14px;font-weight:700;color:var(--text)}
+.emp-admin-status{font-size:11px;color:var(--text3);margin-top:2px;font-weight:600}
+.emp-admin-status.in{color:var(--green-dark)}
+.btn-remove{background:transparent;border:none;color:#BDBDBD;cursor:pointer;font-size:16px;padding:4px 8px;border-radius:4px;font-weight:700}
+.btn-remove:hover{color:#c62828;background:#FFEBEE}
+.add-row{display:flex;gap:8px;margin-bottom:14px}
+.add-input{flex:1;background:#fff;border:1.5px solid var(--border);color:var(--text);padding:10px 14px;border-radius:var(--radius-sm);font-size:14px;outline:none;box-shadow:var(--shadow)}
+.add-input:focus{border-color:var(--orange)}
+.btn-add{background:var(--orange);border:none;color:#fff;padding:10px 20px;border-radius:var(--radius-sm);font-size:14px;font-weight:800;box-shadow:0 2px 8px rgba(232,97,26,.25)}
+.empty-row td{text-align:center;padding:28px;color:var(--text3);font-style:italic}
+canvas{display:none}
+.emp-count-badge{display:inline-block;background:var(--green-light);color:var(--green-dark);padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:12px;border:1px solid var(--green-mid)}
+
+/* Divider stripe at top of card panels */
+.panel-header{background:linear-gradient(90deg,var(--orange),var(--green));height:3px;border-radius:3px 3px 0 0;margin-bottom:0}
+
+@media(max-width:480px){
+  .emp-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .cam-btns{flex-direction:column;align-items:center;width:100%}
+  .btn-checkin,.btn-checkout{width:100%;max-width:300px}
+  .stats-row .stat-val{font-size:18px}
+  #clock-time{font-size:17px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="canvas-el"></canvas>
+
+<!-- ══════════════ KIOSK ══════════════ -->
+<div id="screen-kiosk" class="screen active">
+  <div class="header">
+    <div class="logo-wrap">
+      <div class="logo-icon">
+        <div class="logo-p-top"></div>
+        <div class="logo-p-mid">P</div>
+        <div class="logo-p-bot"></div>
+      </div>
+      <div class="logo-text">
+        <div class="logo-name">Paditar Supermarket</div>
+        <div class="logo-sub">Bridgewater • Staff Attendance</div>
+      </div>
+    </div>
+    <div id="live-clock">
+      <div id="clock-time">00:00:00</div>
+      <div id="clock-date"></div>
+    </div>
+    <button class="btn-admin" onclick="showAdminPin()">⚙ Admin</button>
+  </div>
+
+  <!-- HOME -->
+  <div id="kiosk-home" class="kiosk-body">
+    <div class="page-intro">
+      <h2>Welcome! Please select your name</h2>
+      <p>Tap your name below to check in or check out &nbsp;🟢 = Currently checked in</p>
+    </div>
+    <input class="search-bar" id="search-emp" type="text" placeholder="🔍 Search your name..." oninput="filterEmps()">
+    <div class="emp-grid" id="emp-grid"></div>
+  </div>
+
+  <!-- CAMERA -->
+  <div id="kiosk-camera" class="cam-screen" style="display:none">
+    <div>
+      <div class="cam-greeting">Hello,</div>
+      <div class="cam-name-big" id="cam-name-label"></div>
+      <div class="cam-hint">Look at the camera, then tap your action below</div>
+    </div>
+    <video id="video-el" autoplay playsinline muted></video>
+    <div id="cam-error-box" class="cam-error-box" style="display:none">
+      📷 Camera unavailable — you can still check in or out without a photo.
+    </div>
+    <div class="cam-btns">
+      <button class="btn-checkin" onclick="captureAndConfirm('in')">✓ &nbsp;Check In</button>
+      <button class="btn-checkout" onclick="captureAndConfirm('out')">✗ &nbsp;Check Out</button>
+    </div>
+    <button class="btn-back" onclick="backToHome()">← Back</button>
+  </div>
+
+  <!-- CONFIRM -->
+  <div id="kiosk-confirm" class="confirm-screen" style="display:none">
+    <img id="confirm-photo" style="display:none">
+    <div id="confirm-avatar">👤</div>
+    <div class="confirm-emp-name" id="confirm-name"></div>
+    <div class="confirm-badge" id="confirm-badge"></div>
+    <div class="confirm-time-text" id="confirm-time"></div>
+    <button class="btn-confirm-main" onclick="confirmAction()">✓ &nbsp;Confirm</button>
+    <div class="confirm-secondary-btns">
+      <button class="btn-back" onclick="retakePhoto()">↺ &nbsp;Retake photo</button>
+      <button class="btn-back" onclick="backToHome()">✕ &nbsp;Cancel</button>
+    </div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div id="kiosk-success" class="success-screen" style="display:none">
+    <div class="success-circle" id="success-icon"></div>
+    <div class="success-name" id="success-name"></div>
+    <div class="success-action" id="success-action"></div>
+    <div class="success-timestamp" id="success-ts"></div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="returning-text">Returning to home screen in a moment…</div>
+  </div>
+</div>
+
+<!-- ══════════════ PIN ══════════════ -->
+<div id="screen-pin" class="screen">
+  <div class="header">
+    <div class="logo-wrap">
+      <div class="logo-icon">
+        <div class="logo-p-top"></div>
+        <div class="logo-p-mid">P</div>
+        <div class="logo-p-bot"></div>
+      </div>
+      <div class="logo-text">
+        <div class="logo-name">Paditar Supermarket</div>
+        <div class="logo-sub">Admin Access</div>
+      </div>
+    </div>
+  </div>
+  <div class="pin-screen">
+    <div class="pin-card">
+      <div class="pin-stripe"></div>
+      <div class="pin-icon">🔐</div>
+      <div class="pin-title">Admin Login</div>
+      <div class="pin-sub">Enter your PIN to access the dashboard</div>
+      <input class="pin-input" type="password" id="pin-input" placeholder="• • • •" maxlength="10"
+        onkeydown="if(event.key==='Enter')checkPin()">
+      <button class="btn-unlock" onclick="checkPin()">Unlock Dashboard</button>
+      <button class="btn-back-kiosk" onclick="goKiosk()">← Back to kiosk</button>
+      <div class="pin-err" id="pin-err">Incorrect PIN. Please try again.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ADMIN ══════════════ -->
+<div id="screen-admin" class="screen">
+  <div class="admin-header">
+    <div>
+      <div class="admin-title">⚙ &nbsp;Admin Dashboard</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.75);margin-top:1px">Paditar Supermarket Bridgewater</div>
+    </div>
+    <div class="admin-hdr-btns">
+      <button class="btn-print" onclick="printReport()">🖨 &nbsp;Print Report</button>
+      <button class="btn-kiosk-back" onclick="goKiosk()">← Kiosk</button>
+    </div>
+  </div>
+  <div class="admin-tabs">
+    <button class="tab-btn active" id="tab-btn-records" onclick="switchTab('records')">📋 &nbsp;Records</button>
+    <button class="tab-btn" id="tab-btn-hours" onclick="switchTab('hours')">⏱ &nbsp;Hours &amp; Pay</button>
+    <button class="tab-btn" id="tab-btn-employees" onclick="switchTab('employees')">👤 &nbsp;Employees</button>
+  </div>
+  <div class="admin-body">
+
+    <!-- RECORDS -->
+    <div id="tab-records">
+      <div class="filter-row">
+        <input class="f-input" type="date" id="f-date-rec" oninput="renderRecords()">
+        <select class="f-input" id="f-emp-rec" onchange="renderRecords()"><option value="">All employees</option></select>
+        <button class="btn-clear" onclick="clearFilters('rec')">✕ Clear</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Photo</th><th>Employee</th><th>Action</th><th>Date</th><th>Time</th></tr></thead>
+          <tbody id="records-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- HOURS -->
+    <div id="tab-hours" style="display:none">
+      <div class="rate-row">
+        <span class="rate-label">💰 Hourly Rate</span>
+        <span style="font-size:16px;color:var(--text2);font-weight:700">$</span>
+        <input class="rate-input" type="number" id="hourly-rate" value="15.00" step="0.25" min="0" oninput="renderHours()">
+        <span class="rate-label">/ hr</span>
+      </div>
+      <div class="filter-row">
+        <input class="f-input" type="date" id="f-date-hrs" oninput="renderHours()">
+        <select class="f-input" id="f-emp-hrs" onchange="renderHours()"><option value="">All employees</option></select>
+        <button class="btn-clear" onclick="clearFilters('hrs')">✕ Clear</button>
+      </div>
+      <div class="stats-row" id="hours-stats"></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Employee</th><th>Date</th><th>Hours Worked</th><th>Pay Earned</th></tr></thead>
+          <tbody id="hours-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- EMPLOYEES -->
+    <div id="tab-employees" style="display:none">
+      <div class="add-row">
+        <input class="add-input" type="text" id="new-emp" placeholder="Type new employee full name…"
+          onkeydown="if(event.key==='Enter')addEmployee()">
+        <button class="btn-add" onclick="addEmployee()">+ Add</button>
+      </div>
+      <input class="search-bar" id="search-emp-admin" type="text" placeholder="Search employees…"
+        oninput="renderEmpAdmin()" style="margin-bottom:10px">
+      <div class="emp-count-badge" id="emp-count"></div>
+      <div class="emp-admin-grid" id="emp-admin-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const RKEY='paditar-records-v1',EKEY='paditar-employees-v1';
+const DEFAULT_EMPLOYEES=["Alex Johnson","Maria Garcia","James Wilson","Sarah Brown","David Lee","Jennifer Martinez","Michael Taylor","Lisa Anderson","Robert Thomas","Emily Jackson","William White","Amanda Harris","Richard Martin","Stephanie Thompson","Charles Moore","Jessica Garcia","Joseph Davis","Nicole Rodriguez","Thomas Robinson","Ashley Clark","Christopher Lewis","Brittany Walker","Daniel Hall","Megan Young","Matthew Allen","Lauren Hernandez","Anthony King","Kayla Wright","Donald Scott","Rachel Green","Mark Adams","Samantha Baker","Paul Gonzalez","Amber Nelson","Steven Carter","Tiffany Mitchell","Andrew Perez","Crystal Roberts","Kenneth Turner","Jasmine Phillips","Joshua Campbell","Courtney Parker","Kevin Evans","Monique Edwards","Brian Collins","Vanessa Stewart","George Sanchez","Heather Morris","Edward Rogers"];
+let employees=[],records=[],selectedEmp=null,pendingAction=null,capturedPhoto=null,camStream=null,camOk=true,successTimer=null;
+
+function loadData(){
+  try{const e=localStorage.getItem(EKEY);employees=e?JSON.parse(e):[...DEFAULT_EMPLOYEES];}catch{employees=[...DEFAULT_EMPLOYEES];}
+  try{const r=localStorage.getItem(RKEY);records=r?JSON.parse(r):[];}catch{records=[];}
+}
+function saveEmps(){try{localStorage.setItem(EKEY,JSON.stringify(employees));}catch(e){alert('Storage error: '+e.message);}}
+function saveRecs(){try{localStorage.setItem(RKEY,JSON.stringify(records));}catch(e){alert('Storage error: '+e.message);}}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+function getStatus(n){const r=records.find(x=>x.employee===n);return r?r.action:'out';}
+
+// Clock
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clock-time').textContent=n.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('clock-date').textContent=n.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+}
+setInterval(updateClock,1000);updateClock();
+
+// Kiosk
+function filterEmps(){renderEmpGrid(document.getElementById('search-emp').value.toLowerCase());}
+function renderEmpGrid(q=''){
+  const sorted=[...employees].sort();
+  const list=q?sorted.filter(e=>e.toLowerCase().includes(q)):sorted;
+  document.getElementById('emp-grid').innerHTML=list.map(n=>{
+    const st=getStatus(n);
+    const safe=n.replace(/'/g,"\\'");
+    return`<div class="emp-btn${st==='in'?' in':''}" onclick="selectEmployee('${safe}')">
+      <div class="emp-dot"></div>
+      <span class="emp-name">${n}</span>
+      <span class="emp-status">${st==='in'?'● Checked in':'○ Not checked in'}</span>
+    </div>`;
+  }).join('');
+}
+
+function showKioskPanel(id){
+  ['kiosk-home','kiosk-camera','kiosk-confirm','kiosk-success'].forEach(p=>{
+    const el=document.getElementById(p);
+    if(!el)return;
+    if(p===id){el.style.display=p==='kiosk-home'?'block':'flex';}
+    else{el.style.display='none';}
+  });
+}
+
+function selectEmployee(name){
+  selectedEmp=name;
+  document.getElementById('cam-name-label').textContent=name;
+  showKioskPanel('kiosk-camera');
+  startCamera();
+}
+
+async function startCamera(){
+  camOk=true;
+  document.getElementById('cam-error-box').style.display='none';
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480}});
+    camStream=s;
+    document.getElementById('video-el').srcObject=s;
+  }catch{
+    camOk=false;
+    document.getElementById('cam-error-box').style.display='block';
+  }
+}
+function stopCamera(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}}
+
+function captureAndConfirm(action){
+  pendingAction=action;
+  if(camOk){
+    const v=document.getElementById('video-el'),c=document.getElementById('canvas-el');
+    c.width=v.videoWidth||320;c.height=v.videoHeight||240;
+    c.getContext('2d').drawImage(v,0,0);
+    capturedPhoto=c.toDataURL('image/jpeg',0.72);
+  }else{capturedPhoto=null;}
+  stopCamera();
+  // Show confirm
+  const now=new Date();
+  document.getElementById('confirm-name').textContent=selectedEmp;
+  const badge=document.getElementById('confirm-badge');
+  badge.textContent=action==='in'?'✓  CHECK IN':'✗  CHECK OUT';
+  badge.className='confirm-badge '+(action==='in'?'in':'out');
+  document.getElementById('confirm-time').textContent=
+    now.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+
+    '  ·  '+now.toLocaleTimeString();
+  const ph=document.getElementById('confirm-photo'),av=document.getElementById('confirm-avatar');
+  if(capturedPhoto){ph.src=capturedPhoto;ph.style.display='block';av.style.display='none';}
+  else{ph.style.display='none';av.style.display='flex';}
+  showKioskPanel('kiosk-confirm');
+}
+
+function confirmAction(){
+  const now=new Date();
+  const rec={
+    id:Date.now(),employee:selectedEmp,action:pendingAction,photo:capturedPhoto,
+    timestamp:now.toISOString(),
+    date:now.toLocaleDateString('en-CA'),
+    displayDate:now.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}),
+    displayTime:now.toLocaleTimeString()
+  };
+  records.unshift(rec);saveRecs();
+  // Success
+  const ic=document.getElementById('success-icon');
+  ic.className='success-circle '+(rec.action==='in'?'in':'out');
+  ic.textContent=rec.action==='in'?'✓':'✗';
+  document.getElementById('success-name').textContent=rec.employee;
+  document.getElementById('success-action').textContent=rec.action==='in'?'Checked IN successfully':'Checked OUT successfully';
+  document.getElementById('success-ts').textContent=rec.displayDate+' · '+rec.displayTime;
+  showKioskPanel('kiosk-success');
+  const pf=document.getElementById('progress-fill');
+  pf.style.transition='none';pf.style.width='100%';
+  setTimeout(()=>{pf.style.transition='width 3.4s linear';pf.style.width='0%';},50);
+  if(successTimer)clearTimeout(successTimer);
+  successTimer=setTimeout(backToHome,3500);
+}
+
+function retakePhoto(){showKioskPanel('kiosk-camera');startCamera();}
+function backToHome(){
+  stopCamera();selectedEmp=null;pendingAction=null;capturedPhoto=null;
+  document.getElementById('search-emp').value='';
+  renderEmpGrid();showKioskPanel('kiosk-home');
+}
+
+// Admin
+function showAdminPin(){
+  showScreen('pin');
+  document.getElementById('pin-input').value='';
+  document.getElementById('pin-err').style.display='none';
+}
+function checkPin(){
+  if(document.getElementById('pin-input').value==='1234'){
+    showScreen('admin');switchTab('records');populateDropdowns();renderRecords();
+  }else{document.getElementById('pin-err').style.display='block';}
+}
+function goKiosk(){showScreen('kiosk');backToHome();}
+
+function switchTab(t){
+  ['records','hours','employees'].forEach(x=>{
+    document.getElementById('tab-btn-'+x).classList.toggle('active',x===t);
+    document.getElementById('tab-'+x).style.display=x===t?'block':'none';
+  });
+  if(t==='hours'){populateDropdowns();renderHours();}
+  if(t==='employees')renderEmpAdmin();
+}
+
+function populateDropdowns(){
+  ['rec','hrs'].forEach(sfx=>{
+    const s=document.getElementById('f-emp-'+sfx),cur=s.value;
+    s.innerHTML='<option value="">All employees</option>'+[...employees].sort().map(e=>`<option value="${e}">${e}</option>`).join('');
+    s.value=cur;
+  });
+}
+function clearFilters(sfx){
+  document.getElementById('f-date-'+sfx).value='';
+  document.getElementById('f-emp-'+sfx).value='';
+  sfx==='rec'?renderRecords():renderHours();
+}
+
+function renderRecords(){
+  const fd=document.getElementById('f-date-rec').value;
+  const fe=document.getElementById('f-emp-rec').value;
+  const filtered=records.filter(r=>(!fd||r.date===fd)&&(!fe||r.employee===fe));
+  document.getElementById('records-body').innerHTML=filtered.length===0?
+    `<tr class="empty-row"><td colspan="5">No records found for the selected filters.</td></tr>`:
+    filtered.map(r=>`<tr>
+      <td>${r.photo?`<img src="${r.photo}" style="width:44px;height:44px;border-radius:8px;object-fit:cover;border:2px solid var(--orange-mid)">`:
+        `<div style="width:44px;height:44px;border-radius:8px;background:var(--orange-light);display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--orange)">👤</div>`}</td>
+      <td style="font-weight:700">${r.employee}</td>
+      <td><span class="${r.action==='in'?'badge-in':'badge-out'}">${r.action==='in'?'✓ CHECK IN':'✗ CHECK OUT'}</span></td>
+      <td style="color:var(--text2)">${r.displayDate}</td>
+      <td style="font-family:monospace;color:var(--text2)">${r.displayTime}</td>
+    </tr>`).join('');
+}
+
+function calcHours(){
+  const rate=parseFloat(document.getElementById('hourly-rate')?.value||15);
+  const map={};
+  [...records].reverse().forEach(r=>{
+    const k=r.employee+'|'+r.date;
+    if(!map[k])map[k]={employee:r.employee,date:r.date,ins:[],outs:[]};
+    if(r.action==='in')map[k].ins.push(new Date(r.timestamp));
+    else map[k].outs.push(new Date(r.timestamp));
+  });
+  return Object.values(map).map(({employee,date,ins,outs})=>{
+    ins.sort((a,b)=>a-b);outs.sort((a,b)=>a-b);
+    let ms=0,oi=0;
+    ins.forEach(ci=>{while(oi<outs.length&&outs[oi]<ci)oi++;if(oi<outs.length){ms+=outs[oi]-ci;oi++;}});
+    const hrs=ms/3600000;
+    return{employee,date,hours:hrs,pay:hrs*rate};
+  }).sort((a,b)=>b.date.localeCompare(a.date)||a.employee.localeCompare(b.employee));
+}
+
+function renderHours(){
+  const fd=document.getElementById('f-date-hrs').value;
+  const fe=document.getElementById('f-emp-hrs').value;
+  const all=calcHours();
+  const filtered=all.filter(h=>(!fd||h.date===fd)&&(!fe||h.employee===fe));
+  const totalH=filtered.reduce((s,h)=>s+h.hours,0);
+  const totalP=filtered.reduce((s,h)=>s+h.pay,0);
+  document.getElementById('hours-stats').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Entries</div><div class="stat-val">${filtered.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Total Hours</div><div class="stat-val">${totalH.toFixed(2)}</div></div>
+    <div class="stat-card"><div class="stat-label">Total Pay</div><div class="stat-val">$${totalP.toFixed(2)}</div></div>`;
+  document.getElementById('hours-body').innerHTML=filtered.length===0?
+    `<tr class="empty-row"><td colspan="4">No data yet. Staff must check both in AND out to calculate hours.</td></tr>`:
+    filtered.map(h=>`<tr>
+      <td style="font-weight:700">${h.employee}</td>
+      <td style="color:var(--text2)">${h.date}</td>
+      <td style="font-family:monospace;font-weight:600">${h.hours.toFixed(2)} hrs</td>
+      <td style="color:var(--green-dark);font-weight:700">$${h.pay.toFixed(2)}</td>
+    </tr>`).join('')+`<tr class="total-row">
+      <td colspan="2">TOTAL</td>
+      <td>${totalH.toFixed(2)} hrs</td>
+      <td>$${totalP.toFixed(2)}</td>
+    </tr>`;
+}
+
+function renderEmpAdmin(){
+  const q=document.getElementById('search-emp-admin').value.toLowerCase();
+  const list=[...employees].sort().filter(e=>!q||e.toLowerCase().includes(q));
+  document.getElementById('emp-count').textContent=`${employees.length} employees`;
+  document.getElementById('emp-admin-list').innerHTML=list.map(e=>{
+    const st=getStatus(e);
+    const safe=e.replace(/'/g,"\\'");
+    return`<div class="emp-admin-card">
+      <div>
+        <div class="emp-admin-name">${e}</div>
+        <div class="emp-admin-status${st==='in'?' in':''}">${st==='in'?'● Checked in':'○ Checked out'}</div>
+      </div>
+      <button class="btn-remove" onclick="removeEmployee('${safe}')" title="Remove">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function addEmployee(){
+  const n=document.getElementById('new-emp').value.trim();
+  if(!n)return;
+  if(employees.includes(n)){alert('This employee already exists.');return;}
+  employees.push(n);employees.sort();saveEmps();
+  document.getElementById('new-emp').value='';
+  renderEmpAdmin();populateDropdowns();renderEmpGrid();
+}
+
+function removeEmployee(n){
+  if(!confirm(`Remove "${n}" from the staff list?`))return;
+  employees=employees.filter(e=>e!==n);saveEmps();
+  renderEmpAdmin();populateDropdowns();renderEmpGrid();
+}
+
+function printReport(){
+  const fd=document.getElementById('f-date-hrs').value;
+  const fe=document.getElementById('f-emp-hrs').value;
+  const rate=document.getElementById('hourly-rate').value||'15';
+  const rows=calcHours().filter(h=>(!fd||h.date===fd)&&(!fe||h.employee===fe));
+  const totalH=rows.reduce((s,h)=>s+h.hours,0),totalP=rows.reduce((s,h)=>s+h.pay,0);
+  const html=`<!DOCTYPE html><html><head><title>Paditar Supermarket — Staff Hours Report</title>
+  <style>body{font-family:sans-serif;padding:28px;max-width:820px;margin:0 auto}
+  .hdr{display:flex;align-items:center;gap:12px;border-bottom:3px solid #2E7D32;padding-bottom:14px;margin-bottom:6px}
+  .hdr-stripe{width:8px;height:48px;background:linear-gradient(#2E7D32,#C62828);border-radius:4px}
+  h1{font-size:20px;margin:0;color:#C62828;font-weight:900}h2{font-size:13px;font-weight:400;color:#888;margin:2px 0 0}
+  .meta{font-size:13px;color:#666;margin-bottom:20px;padding:10px 14px;background:#E8F5E9;border-radius:6px;border-left:4px solid #2E7D32}
+  table{border-collapse:collapse;width:100%}th,td{border:1px solid #E0E0E0;padding:9px 14px;text-align:left;font-size:14px}
+  th{background:#E8F5E9;font-weight:700;color:#1B5E20;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  tr:nth-child(even) td{background:#FAFAFA}
+  .total td{background:#E8F5E9;font-weight:700;color:#1B5E20;border-top:2px solid #2E7D32}
+  @media print{body{padding:16px}}</style>
+  </head><body>
+  <div class="hdr"><div class="hdr-stripe"></div><div><h1>Paditar Supermarket Bridgewater</h1><h2>Staff Hours & Pay Report</h2></div></div>
+  <div class="meta">Generated: ${new Date().toLocaleString()}${fd?' &nbsp;|&nbsp; Date: '+fd:''}${fe?' &nbsp;|&nbsp; Employee: '+fe:''} &nbsp;|&nbsp; Rate: $${rate}/hr</div>
+  <table><thead><tr><th>Employee</th><th>Date</th><th>Hours Worked</th><th>Pay @ $${rate}/hr</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${r.employee}</td><td>${r.date}</td><td>${r.hours.toFixed(2)}</td><td>$${r.pay.toFixed(2)}</td></tr>`).join('')}
+  <tr class="total"><td colspan="2">TOTAL</td><td>${totalH.toFixed(2)} hrs</td><td>$${totalP.toFixed(2)}</td></tr>
+  </tbody></table></body></html>`;
+  const w=window.open('','_blank');w.document.write(html);w.document.close();w.print();
+}
+
+loadData();renderEmpGrid();
+</script>
+</body>
+</html>
